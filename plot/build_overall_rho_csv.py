@@ -29,8 +29,8 @@ from rho_csv_common import EMBEDDING_TYPES, DISTANCE_TYPES, iter_available_combo
 def compute_overall_rho(distance_file, distance_type, results_df, outlier_domains):
     combined_df = build_combined_df(distance_file, distance_type, results_df, [], outlier_domains)
     rho, p_value = spearmanr(combined_df['dist_value'], combined_df['acc_value'])
-    # BCa bootstrap CI on rho -- scipy's standard, well-tested resampling CI (no closed-form CI for Spearman's rho).
-    ci = bootstrap((combined_df['dist_value'], combined_df['acc_value']),
+    # BCa bootstrap CI, since Spearman's rho has no closed-form CI.
+    ci =bootstrap((combined_df['dist_value'], combined_df['acc_value']),
                     lambda x, y: spearmanr(x, y).statistic, paired=True, method='BCa').confidence_interval
     linear_reg = LinearRegression().fit(combined_df[['dist_value']], combined_df['acc_value'])
     r2 = r2_score(combined_df['acc_value'], linear_reg.predict(combined_df[['dist_value']]))

@@ -26,10 +26,9 @@ SIGN_FLIP = {'cosine'}                      # similarity, not distance -- correl
 
 # One color per embedding, so color reads as "which embedding" at a glance rather than clashing
 # across (embedding, distance) combos; distance/method is instead encoded by texture.
-_TAB10 = plt.cm.tab10.colors
-_PALETTE = [_TAB10[4], 'cornflowerblue', _TAB10[2], _TAB10[3]]
+_PALETTE = ['darkorchid', 'cornflowerblue', 'forestgreen']
 EMBEDDING_SHADES = {'bert': _PALETTE[0], 'geoclip': _PALETTE[1], 'satclip': _PALETTE[2]}
-COLOR_ALPHA = 0.7
+COLOR_ALPHA = 0.7  # bar fill alpha, so overlapping histograms stay readable
 
 # Textures keyed by distance type, so the same method always draws with the same texture
 # regardless of which embedding it's paired with.
@@ -130,7 +129,7 @@ def plot_histogram(series, out_path, kind, use_abs, bins=15, density=False, figs
         y_label = 'Density' if density else 'Frequency'
     else:
         for label, color, linestyle, _, values, _, _ in series:
-            sns.kdeplot(values, ax=ax, fill=False, linewidth=2.75, color=color, alpha=COLOR_ALPHA,
+            sns.kdeplot(values, ax=ax, fill=False, linewidth=2.75, color=color,
                         label=label, clip=rho_range, linestyle=linestyle)
         y_label = 'Density'
 
@@ -176,6 +175,6 @@ if __name__ == '__main__':
     parser.add_argument('--bins', type=int, default=15)
     parser.add_argument('--density', action='store_true')
     parser.add_argument('--abs_rho', action='store_true')
-    parser.add_argument('--figsize', type=float, nargs=2, default=(10, 7))
+    parser.add_argument('--figsize', type=float, nargs=2, default=(11, 7.5))
     args = parser.parse_args()
     main(args)

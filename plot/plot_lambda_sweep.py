@@ -1,35 +1,49 @@
 #!/usr/bin/env python
-"""Plot Spearman's |rho| (OT distance vs. accuracy) vs. lambda for each combined embedding
-f"{location}+bert" = lambda*location + (1-lambda)*bert, one line per location embedding.
-Lambda=0/1 are the plain bert-only/location-only OT rows. Reads plot/plots/rho_overall.csv
-(rerun plot/build_overall_rho_csv.py first if the lambda sweep has changed)."""
+"""Plot Spearman's |rho| (combined OT distance vs. accuracy) vs. lambda, one panel per dataset,
+for the interpolated embedding (1 - lambda) * z_loc + lambda * z_im, one line per location
+embedding (GeoCLIP, SatCLIP, Geodesic). Reads
+results/lambda_sensitivity_analysis/combined_distance_correlation_stats_all_datasets.csv."""
 
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from trend_common import EMBEDDING_LABELS, EMBEDDING_COLORS
-from rho_csv_common import LOCATION_EMBEDDING_TYPES
+from trend_common import EMBEDDING_COLORS
 
-DATASET = "geoyfcc_text"
-rho_df = pd.read_csv("plot/plots/rho_overall.csv")
-rho_df = rho_df[(rho_df["dataset"] == DATASET) & (rho_df["distance_type"] == "ot")]
+DATASETS = ["geoyfcc_image", "geoyfcc_text", "fmow_wilds", "geode"]
+DATASET_TITLES = {"fmow_wilds": "FMoW", "geode": "GeoDE", "geoyfcc_image": "GeoYFCC-Image", "geoyfcc_text": "GeoYFCC-Text"}
+LOCATION_EMBEDDING_TYPES = ["geoclip", "satclip", "geodesic"]
+LEGEND_LABELS = {"geoclip": "GeoCLIP", "satclip": "SatCLIP", "geodesic": "geodesic"}
+FONT_LABEL, FONT_TITLE, FONT_TICK, FONT_LEGEND = 11, 9.5, 8, 10.5
+plt.rcParams["mathtext.fontset"] = "stix"
 
-fig, ax = plt.subplots(figsize=(9, 9))
-bert_rho = rho_df.loc[rho_df["embedding_type"] == "bert", "abs_rho"].iloc[0]
+df = pd.read_csv("results/lambda_sensitivity_analysis/combined_distance_correlation_stats_all_datasets.csv")
+df = df[df["distance_type"] == "combined_ot"]
 
-for location in LOCATION_EMBEDDING_TYPES:
-    combo = rho_df[rho_df["embedding_type"] == f"{location}+bert"].sort_values("lambda")
-    location_rho = rho_df.loc[rho_df["embedding_type"] == location, "abs_rho"].iloc[0]
-    lambdas = [0.0] + combo["lambda"].tolist() + [1.0]
-    abs_rhos = [bert_rho] + combo["abs_rho"].tolist() + [location_rho]
-    label = fr"$\lambda${EMBEDDING_LABELS[location]}+$(1-\lambda)${EMBEDDING_LABELS['bert']}"
-    ax.plot(lambdas, abs_rhos, marker="o", markersize=7, linewidth=3, color=EMBEDDING_COLORS[location], label=label)
+fig, axes = plt.subplots(1, len(DATASETS), figsize=(7.2, 2.05))
+fig.subplots_adjust(wspace=0.32, top=0.78, bottom=0.2, left=0.075, right=0.99)
 
-ax.set_xticks([i / 10 for i in range(11)])
-ax.set_xticklabels([f"{i / 10:.1f}" if i in (0, 5, 10) else "" for i in range(11)])
-ax.set_xlabel(r"$\lambda$", fontsize=56)
-ax.set_ylabel(r"$|\rho|$", fontsize=56)
-ax.tick_params(axis="both", labelsize=44)
-ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), fontsize=40, frameon=True)
-fig.savefig("plot/plots/lambda_sweep_geoyfcc_text.png", bbox_inches="tight", dpi=300)
-print("Saved plot to plot/plots/lambda_sweep_geoyfcc_text.png")
+for ax, dataset in zip(axes, DATASETS):
+    sub = df[df["dataset_name"] == dataset]
+    for location in LOCATION_EMBEDDING_TYPES:
+        line = sub[sub["location_embedding"] == location].sort_values("lambda_visual")
+        ax.plot(line["lambda_visual"], line["abs_spearman_rho"], marker="o", markersize=2.2,
+                 linewidth=1.3, color=EMBEDDING_COLORS[location], label=LEGEND_LABELS[location])
+    ax.set_title(DATASET_TITLES[dataset], fontsize=FONT_TITLE, pad=4)
+    ax.set_xlabel(r"$\lambda$", fontsize=FONT_LABEL, labelpad=4)
+    ax.set_xlim(-0.04, 1.04)
+    ax.set_xticks([0, 0.5, 1.0])
+    ax.set_xticklabels(["0", "0.5", "1"], fontsize=FONT_TICK)
+    ax.tick_params(axis="y", labelsize=FONT_TICK, pad=1.5)
+    ax.tick_params(axis="x", pad=2)
+    ax.margins(y=0.12)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="y", linewidth=0.4, alpha=0.35)
+    ax.set_axisbelow(True)
+
+handles, labels = axes[0].get_legend_handles_labels()
+fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.53, 1.05), ncol=3, fontsize=FONT_LEGEND,
+           frameon=False, handlelength=2.2, columnspacing=2.8, handletextpad=0.6)
+fig.supylabel(r"$|\rho|$", fontsize=FONT_LABEL, x=0.005)
+
+fig.savefig("plot/plots/lambda_sweep_all_datasets.png", bbox_inches="tight", pad_inches=0.03, dpi=300)
+print("Saved plot to plot/plots/lambda_sweep_all_datasets.png")

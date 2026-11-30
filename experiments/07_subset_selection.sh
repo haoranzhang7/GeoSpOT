@@ -6,7 +6,7 @@ OT_DISTANCE_DIR="./data/geoyfcc_text/distances/ot_distance/"
 CHECKPOINT_ROOT="./results/subset/checkpoints"
 LOG_ROOT="./results/subset/logs"
 
-TARGETS=(57 12); K_VALUES=(1 2 5); BUDGET_VALUES=(2000)
+TARGETS=(57 12); K_VALUES=(1 2 5); BUDGET_VALUES=(10000)
 SEEDS=(6651033 9272605 1206448 2180968 114325)
 EMBS=(bert geoclip satclip); LOC_EMBS=(geoclip satclip); LAMBDA=0.5
 
@@ -42,7 +42,7 @@ COMMON=(--dataset geoyfcc_text --domain_type countries --data_dir "$DATA_DIR"
 
 echo "Running shard $SHARD_ID/$SHARD_COUNT: $(( (${#JOBS[@]} + SHARD_COUNT - 1 - SHARD_ID) / SHARD_COUNT )) jobs assigned to this machine"
 
-for i in "${!JOBS[@]}"; do
+for (( i=${#JOBS[@]}-1; i>=0; i-- )); do
     [ $((i % SHARD_COUNT)) -eq "$SHARD_ID" ] || continue
     read -r TGT K BUDGET SEED METHOD EMB LAMBDA_VAL <<< "${JOBS[$i]}"
     is_done "$TGT" "$K" "$BUDGET" "$SEED" "$METHOD" "$EMB" "$LAMBDA_VAL" && { echo "Skipping: TGT=$TGT, K=$K, BUDGET=$BUDGET, SEED=$SEED, METHOD=$METHOD, EMB=$EMB, LAMBDA=$LAMBDA_VAL (already done)"; continue; }

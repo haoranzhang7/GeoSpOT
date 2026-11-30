@@ -31,8 +31,7 @@ EMBEDDING_COLORS = {
     'geoclip': 'cornflowerblue',
     'satclip': 'green',
     'geodesic': 'crimson',
-    # Combo (select_by embedding + bert) colors used by subset-selection plots: each is the
-    # midpoint blend of its two component embedding colors above, so it reads as related to both.
+    # Combo colors: midpoint blend of the two component colors above.
     'geoclip+bert': '#8f75e0',
     'satclip+bert': '#5d6a6a',
     'geodesic+bert': '#cb3488',
